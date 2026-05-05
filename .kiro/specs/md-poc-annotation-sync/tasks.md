@@ -1,0 +1,138 @@
+# Implementation Plan
+
+- [x] 1. Write bug condition exploration test
+  - **Property 1: Bug Condition** - MD Annotations Mismatch POC Annotations
+  - **CRITICAL**: This test MUST FAIL on unfixed code - failure confirms the bug exists
+  - **DO NOT attempt to fix the test or the code when it fails**
+  - **NOTE**: This test encodes the expected behavior - it will validate the fix when it passes after implementation
+  - **GOAL**: Surface counterexamples that demonstrate annotation mismatches exist
+  - **Scoped PBT Approach**: Scope the property to the 6 affected MD files and their corresponding POC screenshots
+  - Test that for each affected MD file, annotations match the corresponding POC screenshot annotations (from Bug Condition in design)
+  - The test assertions should match the Expected Behavior Properties from design (requirements 2.1, 2.2, 2.3)
+  - Implement `isBugCondition(input)` and `annotationsMatch()` functions from design document
+  - Test cases:
+    - DriverMaster-基本設計_v2.md section 1.4.1 vs POC/DriverMaster/s1-141-search-area.png
+    - TokuisakiMaster-基本設計_v2.md section 1.4.1 vs POC/TokuisakiMaster/s1-141-search-area.png
+    - InvoiceRegistration-基本設計_v2.md vs corresponding POC screenshots
+    - InvoiceTableRegistration-基本設計_v2.md vs corresponding POC screenshots
+    - KeyboardInvoiceRegistration-基本設計_v2.md vs corresponding POC screenshots
+    - OkurijoHaisyaEdit-基本設計_v2.md vs corresponding POC screenshots
+  - Run test on UNFIXED code
+  - **EXPECTED OUTCOME**: Test FAILS (this is correct - it proves the bug exists)
+  - Document counterexamples found (specific annotation mismatches: MD annotation X vs POC annotation Y for element Z)
+  - Mark task complete when test is written, run, and failure is documented
+  - _Requirements: 2.1, 2.2, 2.3_
+
+- [x] 2. Write preservation property tests (BEFORE implementing fix)
+  - **Property 2: Preservation** - Non-Annotation Content Unchanged
+  - **IMPORTANT**: Follow observation-first methodology
+  - Observe behavior on UNFIXED MD files for non-annotation content
+  - Write property-based tests capturing observed behavior patterns from Preservation Requirements
+  - Property-based testing generates many test cases for stronger guarantees
+  - Test cases:
+    - Section headers and descriptions remain unchanged
+    - Table structure and non-annotation columns remain unchanged
+    - Mermaid diagrams remain unchanged
+    - MD files not in affected list remain completely untouched
+    - Markdown formatting (indentation, line breaks, syntax) preserved
+  - Implement tests that verify non-annotation content is identical before and after sync
+  - Run tests on UNFIXED code
+  - **EXPECTED OUTCOME**: Tests PASS (this confirms baseline behavior to preserve)
+  - Mark task complete when tests are written, run, and passing on unfixed code
+  - _Requirements: 3.1, 3.2, 3.3_
+
+- [x] 3. Fix for MD-POC annotation synchronization
+
+  - [x] 3.1 Implement POC annotation extraction
+    - Parse POC screenshot filenames to identify screen sections (e.g., `s1-141-search-area.png` → section 1.4.1 search area)
+    - Use OCR or image analysis to detect numbered annotation markers in POC screenshots
+    - Extract annotation positions (x, y coordinates) and numbers from screenshots
+    - Build annotation metadata structure: `{ sectionId: string, annotations: [{ number: int, elementName: string, x: int, y: int }] }`
+    - Handle edge cases: missing annotations, unreadable numbers, multiple annotations at same position
+    - _Bug_Condition: isBugCondition(input) where input = { mdFilePath, pocScreenshotPath }_
+    - _Expected_Behavior: Extract accurate annotation metadata from POC screenshots (ground truth)_
+    - _Preservation: POC screenshot files must never be modified (read-only access)_
+    - _Requirements: 2.1, 2.2, 2.3_
+
+  - [x] 3.2 Implement MD file annotation parsing
+    - Read MD design spec files and identify annotation reference patterns
+    - Parse common patterns: table rows with "No." column, inline references like "項目1", numbered lists
+    - Extract current annotation numbers and associated element names
+    - Build MD annotation metadata structure: `{ sectionId: string, annotations: [{ number: int, elementName: string }] }`
+    - Handle edge cases: missing annotations, malformed tables, inconsistent formatting
+    - _Bug_Condition: isBugCondition(input) where MD annotations do not match POC annotations_
+    - _Expected_Behavior: Extract accurate annotation metadata from MD files for comparison_
+    - _Preservation: MD file structure and formatting must be preserved during parsing_
+    - _Requirements: 2.1, 2.2, 2.3, 3.1_
+
+  - [x] 3.3 Implement annotation matching algorithm
+    - Match POC annotations to MD annotations by element name (fuzzy matching for Japanese text)
+    - Identify mismatches: POC annotation number ≠ MD annotation number for same element
+    - Identify missing annotations: POC has annotation but MD does not
+    - Identify extra annotations: MD has annotation but POC does not (should be removed or flagged)
+    - Handle edge cases: element name variations (full-width vs half-width), partial matches, ambiguous matches
+    - _Bug_Condition: annotationsMatch() returns false when MD and POC annotations differ_
+    - _Expected_Behavior: Accurate matching of annotations between POC and MD by element identity_
+    - _Preservation: Matching algorithm should not modify any files_
+    - _Requirements: 2.1, 2.2, 2.3_
+
+  - [x] 3.4 Implement MD file update logic
+    - For each mismatch, update MD annotation number to match POC
+    - For missing annotations, add new rows/entries to MD tables
+    - For extra annotations, remove from MD (or flag for manual review)
+    - Preserve all non-annotation content (text, formatting, structure)
+    - Preserve markdown table formatting (column alignment, syntax)
+    - Write updated MD file back to disk
+    - Create backup of original MD files before modification
+    - _Bug_Condition: isBugCondition(input) where MD annotations need synchronization_
+    - _Expected_Behavior: MD annotations updated to exactly match POC annotations_
+    - _Preservation: All non-annotation content preserved (section text, tables, diagrams, formatting)_
+    - _Requirements: 2.1, 2.2, 2.3, 3.1, 3.2, 3.3_
+
+  - [x] 3.5 Implement validation and reporting
+    - Re-parse updated MD file and verify annotations now match POC
+    - Generate diff report showing changes made (before/after comparison)
+    - Flag any unresolved mismatches for manual review
+    - Verify markdown syntax is valid after updates
+    - _Bug_Condition: isBugCondition(input) should return false after sync_
+    - _Expected_Behavior: Validation confirms MD annotations match POC annotations_
+    - _Preservation: Validation should not modify any files_
+    - _Requirements: 2.1, 2.2, 2.3, 3.1, 3.2, 3.3_
+
+  - [x] 3.6 Create synchronization script
+    - Create main script `sync_md_poc_annotations.py` (or similar)
+    - Integrate all components: extraction → parsing → matching → updating → validation
+    - Add command-line interface for running sync on specific files or all affected files
+    - Add dry-run mode to preview changes without modifying files
+    - Add verbose logging for debugging
+    - _Bug_Condition: isBugCondition(input) for all affected MD/POC pairs_
+    - _Expected_Behavior: Script synchronizes all affected MD files to match POC annotations_
+    - _Preservation: Script preserves all non-annotation content and unaffected files_
+    - _Requirements: 2.1, 2.2, 2.3, 3.1, 3.2, 3.3_
+
+  - [x] 3.7 Verify bug condition exploration test now passes
+    - **Property 1: Expected Behavior** - MD Annotations Match POC Annotations
+    - **IMPORTANT**: Re-run the SAME test from task 1 - do NOT write a new test
+    - The test from task 1 encodes the expected behavior
+    - When this test passes, it confirms the expected behavior is satisfied
+    - Run bug condition exploration test from step 1
+    - **EXPECTED OUTCOME**: Test PASSES (confirms bug is fixed)
+    - Verify all 6 affected MD files now have annotations matching POC screenshots
+    - _Requirements: 2.1, 2.2, 2.3_
+
+  - [x] 3.8 Verify preservation tests still pass
+    - **Property 2: Preservation** - Non-Annotation Content Unchanged
+    - **IMPORTANT**: Re-run the SAME tests from task 2 - do NOT write new tests
+    - Run preservation property tests from step 2
+    - **EXPECTED OUTCOME**: Tests PASS (confirms no regressions)
+    - Confirm all non-annotation content is preserved (section text, tables, diagrams, formatting)
+    - Confirm unaffected MD files remain unchanged
+    - _Requirements: 3.1, 3.2, 3.3_
+
+- [x] 4. Checkpoint - Ensure all tests pass
+  - Run all bug condition exploration tests - verify they pass
+  - Run all preservation property tests - verify they pass
+  - Run any additional unit tests or integration tests
+  - Verify all 6 affected MD files have been synchronized correctly
+  - Review diff reports for any unexpected changes
+  - Ask the user if questions arise or manual review is needed

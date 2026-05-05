@@ -1,0 +1,65 @@
+# Named Ranges Specification (v7.1 layout) — SoT for template-injector addressing.
+# Based on v7.1 format (8 sheets, no extended sheets).
+# All addresses use absolute coordinates ($Col$Row) so insert_rows() doesn't shift them.
+
+# ============================================================
+# 表紙 (Cover) — static cells at X column
+# ============================================================
+cover:
+  NR_COVER_PROJECT_NAME:   "表紙!$X$6"
+  NR_COVER_PHASE:          "表紙!$X$9"
+  NR_COVER_SCREEN_NAME_JP: "表紙!$X$12"
+  NR_COVER_DOCUMENT_NO:    "表紙!$X$15"
+  NR_COVER_VERSION:        "表紙!$X$18"
+
+# ============================================================
+# Common header (rows 1-2 on every sheet)
+# Canonical anchors on 画面項目一覧 — injector copies these to all sheets
+# ============================================================
+common_header:
+  # Row 1
+  NR_COMMON_SYSTEM_NAME:        "画面項目一覧!$K$1"
+  NR_COMMON_PHASE:              "画面項目一覧!$Q$1"
+  NR_COMMON_CATEGORY:           "画面項目一覧!$AE$1"
+  NR_COMMON_AUTHOR:             "画面項目一覧!$AO$1"
+  NR_COMMON_CREATED_DATE:       "画面項目一覧!$AV$1"
+  NR_COMMON_VERSION:            "画面項目一覧!$BB$1"
+  # Row 2
+  NR_COMMON_SUBSYSTEM_NAME:     "画面項目一覧!$K$2"
+  NR_COMMON_SCREEN_NAME_JP:     "画面項目一覧!$Q$2"
+  NR_COMMON_SCREEN_NAME_PHYS:   "画面項目一覧!$AE$2"
+  NR_COMMON_UPDATER:            "画面項目一覧!$AO$2"
+  NR_COMMON_UPDATED_DATE:       "画面項目一覧!$AV$2"
+  NR_COMMON_SCREEN_ID:          "画面項目一覧!$BB$2"
+
+# ============================================================
+# Data table starts (point to first data row)
+# ============================================================
+table_starts:
+  # First actual data row per sheet (rows above are headers/section labels)
+  NR_REVISION_TABLE_START:      "改訂履歴!$A$5"
+  NR_ITEM_LIST_TABLE_START:     "画面項目一覧!$A$7"    # row 6 = section label merge
+  NR_CONTROL_TABLE_START:       "項目制御仕様!$A$8"    # rows 6-7 = two-level sections
+  NR_TRANSFER_TABLE_START:      "項目移送一覧!$A$7"
+  NR_EVENT_TABLE_START:         "イベント一覧!$A$6"
+  NR_VALIDATION_TABLE_START:    "バリデーション仕様!$A$7"  # row 6 = section label
+
+# ============================================================
+# 画面レイアウト region anchors (complex multi-section sheet)
+# ============================================================
+layout:
+  NR_LAYOUT_OVERVIEW_TITLE: "画面レイアウト!$A$4"
+  NR_LAYOUT_S0_ANCHOR:      "画面レイアウト!$A$5"
+  NR_LAYOUT_S1_ANCHOR:      "画面レイアウト!$A$28"
+
+# ============================================================
+# Meta
+# ============================================================
+_meta:
+  schema_version: "3.0"
+  layout_reference: "v7.1 (TokuisakiMaster manual edit)"
+  generated_by: ".fare/scripts/v6_md_to_xlsx/tools/build-template-v2.py"
+  date: "2026-04-09"
+  note: |
+    v7.1 has ONLY 8 core sheets. Extended sheets (機能仕様, 振る舞い定義,
+    SQL定義, 実装ノート) are NOT part of the standard template.

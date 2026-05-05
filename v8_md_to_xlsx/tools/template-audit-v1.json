@@ -1,0 +1,73 @@
+{
+  "path": "/Users/macbokk/Workspace/obsidian/10-WORK/30. Fabbi Software/30. Oppo/1573-tdc-flash-to-react/.fare/docs-template/template.xlsx",
+  "sheets": [
+    {
+      "name": "表紙",
+      "max_row": 21,
+      "max_col": 57,
+      "merges": 13,
+      "images": 0,
+      "cf_rules": 0
+    },
+    {
+      "name": "改訂履歴",
+      "max_row": 21,
+      "max_col": 57,
+      "merges": 3,
+      "images": 0,
+      "cf_rules": 0
+    },
+    {
+      "name": "画面レイアウト",
+      "max_row": 123,
+      "max_col": 61,
+      "merges": 201,
+      "images": 4,
+      "cf_rules": 0
+    },
+    {
+      "name": "画面項目一覧",
+      "max_row": 89,
+      "max_col": 93,
+      "merges": 1155,
+      "images": 0,
+      "cf_rules": 0
+    },
+    {
+      "name": "項目制御仕様",
+      "max_row": 93,
+      "max_col": 57,
+      "merges": 626,
+      "images": 0,
+      "cf_rules": 0
+    },
+    {
+      "name": "項目移送一覧",
+      "max_row": 34,
+      "max_col": 85,
+      "merges": 264,
+      "images": 0,
+      "cf_rules": 0
+    },
+    {
+      "name": "イベント一覧",
+      "max_row": 24,
+      "max_col": 67,
+      "merges": 163,
+      "images": 0,
+      "cf_rules": 0
+    },
+    {
+      "name": "バリデーション仕様",
+      "max_row": 40,
+      "max_col": 61,
+      "merges": 256,
+      "images": 0,
+      "cf_rules": 0
+    }
+  ],
+  "total_merges": 2681,
+  "total_images": 4,
+  "total_cf": 0,
+  "defined_names": []
+}

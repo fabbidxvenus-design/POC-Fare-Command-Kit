@@ -1,0 +1,61 @@
+# Screen-specific setup flows to populate data before capturing screenshots.
+# Steps run after navigating to the screen, before any screenshot is taken.
+#
+# Supported actions:
+#   - click: selector
+#   - select_option: {selector: ..., value: ...}  (Ant Design select dropdown)
+#   - click_button: text  (click button by visible text)
+#   - wait: ms
+#   - click_first_row: selector
+
+TokuisakiMaster:
+  - action: wait
+    ms: 500
+    description: "Chờ panel 検索条件 load (đã mở sẵn)"
+  - action: select_option
+    selector: ".ant-collapse-panel .ant-select"
+    value: "業者"
+    description: "区分 = 業者 を選択"
+  - action: wait
+    ms: 400
+  - action: click_button
+    text: "検索"
+    description: "検索ボタンをクリック"
+  - action: wait
+    ms: 2000
+    description: "検索結果を待つ"
+  - action: click_first_row
+    selector: ".MuiDataGrid-row"
+    description: "一覧の最初の行をクリック → 編集フォームを表示"
+  - action: wait
+    ms: 1500
+
+DriverMaster:
+  - action: click_button
+    text: "検索"
+    description: "検索ボタンをクリック"
+  - action: wait
+    ms: 2000
+  - action: click_first_row
+    selector: ".MuiDataGrid-row"
+    description: "最初の行をクリック"
+  - action: wait
+    ms: 500
+
+KeyboardInvoiceRegistration: []
+
+OkurijoHaisyaEdit:
+  - action: click_button
+    text: "検索"
+    description: "検索ボタンをクリック"
+  - action: wait
+    ms: 2000
+  - action: click_first_row
+    selector: ".MuiDataGrid-row"
+    description: "最初の行をクリック"
+  - action: wait
+    ms: 500
+
+InvoiceTableRegistration: []
+
+InvoiceRegistration: []

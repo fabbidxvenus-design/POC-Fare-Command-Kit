@@ -1,0 +1,144 @@
+# Implementation Plan
+
+- [x] 1. Write bug condition exploration test
+  - **Property 1: Bug Condition** - CSS Selector Mismatch Returns Fake BBox
+  - **CRITICAL**: This test MUST FAIL on unfixed code - failure confirms the bug exists
+  - **DO NOT attempt to fix the test or the code when it fails**
+  - **NOTE**: This test encodes the expected behavior - it will validate the fix when it passes after implementation
+  - **GOAL**: Surface counterexamples that demonstrate the bug exists
+  - **Scoped PBT Approach**: For deterministic bugs, scope the property to the concrete failing case(s) to ensure reproducibility
+  - Test implementation details from Bug Condition in design:
+    - Create test pages with multiple `.ant-collapse` elements where first match is NOT the target section
+    - Create test pages with hidden forms before visible edit forms
+    - Capture sections using current CSS selector approach (`find_section_bbox()` with only CSS selector)
+    - Assert that bbox coordinates point to wrong elements (first match instead of correct section)
+    - Assert that image dimensions are fake/placeholder values (e.g., 1200x120) with small file sizes (< 1000 bytes)
+  - The test assertions should match the Expected Behavior Properties from design:
+    - For inputs where `css_selector IN _SELECTOR_MAP.values()` AND `querySelector(css_selector).length > 1` OR `querySelector(css_selector).textContent NOT CONTAINS section_name`
+    - Expected: bbox coordinates should be accurate (match actual DOM element with section text)
+    - Expected: image dimensions should be real (not fake placeholder values)
+    - Expected: captured image file size should be > 1000 bytes
+  - Run test on UNFIXED code
+  - **EXPECTED OUTCOME**: Test FAILS (this is correct - it proves the bug exists)
+  - Document counterexamples found to understand root cause:
+    - Which CSS selectors matched wrong elements?
+    - What were the fake bbox dimensions?
+    - What were the actual vs expected element matches?
+  - Mark task complete when test is written, run, and failure is documented
+  - _Requirements: 1.1, 1.2, 1.3, 1.5_
+
+- [x] 2. Write preservation property tests (BEFORE implementing fix)
+  - **Property 2: Preservation** - Fallback and Existing Behavior Unchanged
+  - **IMPORTANT**: Follow observation-first methodology
+  - Observe behavior on UNFIXED code for non-buggy inputs:
+    - S0 overview capture (full-page screenshot without section bbox detection)
+    - CSS selector fallback when fuzzy matching fails or returns low confidence
+    - Element selection by largest area when multiple elements match a selector
+    - Retry logic with MAX_RETRIES for failed captures
+    - Annotation color palette and circle positioning
+    - Setup flow execution (manual override and auto-inferred)
+    - Section capture order (S1..SN before S0)
+  - Write property-based tests capturing observed behavior patterns from Preservation Requirements:
+    - For any S0 overview capture, full-page screenshot is taken (no section_name passed to find_section_bbox)
+    - For any section where fuzzy match confidence < threshold, CSS selector from _SELECTOR_MAP is used
+    - For any CSS selector matching multiple elements, element with largest area is selected
+    - For any failed capture, retry occurs MAX_RETRIES times before marking as failed
+    - For any annotation drawing, same color palette and circle positioning logic is used
+    - For any setup flow, both manual override and auto-inferred flows are supported
+    - For any capture session, sections S1..SN are captured before S0
+  - Property-based testing generates many test cases for stronger guarantees
+  - Run tests on UNFIXED code
+  - **EXPECTED OUTCOME**: Tests PASS (this confirms baseline behavior to preserve)
+  - Mark task complete when tests are written, run, and passing on unfixed code
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
+
+- [x] 3. Fix for DOM-MD cross-reference bbox detection
+
+  - [x] 3.1 Add fuzzy matching dependency
+    - Add `rapidfuzz>=3.0.0` to project dependencies in `pyproject.toml` or `requirements.txt`
+    - Import in `browser_driver.py`: `from rapidfuzz import fuzz`
+    - _Bug_Condition: css_selector IN _SELECTOR_MAP.values() AND querySelector matches wrong elements_
+    - _Expected_Behavior: Accurate bbox via text matching with confidence ≥ threshold_
+    - _Preservation: Existing dependencies and imports remain unchanged_
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
+
+  - [x] 3.2 Implement `find_section_by_text()` method in `browser_driver.py`
+    - Create new method: `find_section_by_text(section_name: str, confidence_threshold: float = 0.7) -> Optional[dict]`
+    - Query all potential section containers: `div[class*='section'], div[class*='panel'], div[class*='area'], section, article, main > div`
+    - Extract visible text content from each element using `innerText` or `textContent`
+    - Use `rapidfuzz.fuzz.partial_ratio()` to compute similarity between section_name and element text
+    - Return bbox of element with highest similarity score if score ≥ threshold
+    - Return None if no match meets threshold
+    - Add logging to indicate fuzzy match score and selected element
+    - _Bug_Condition: isBugCondition(input) where CSS selectors match wrong elements_
+    - _Expected_Behavior: expectedBehavior(result) - accurate bbox coordinates via text matching_
+    - _Preservation: Existing browser_driver methods remain unchanged_
+    - _Requirements: 2.2, 2.3, 2.4, 2.5_
+
+  - [x] 3.3 Update `find_section_bbox()` to support text-based matching
+    - Modify signature to accept optional `section_name` parameter: `find_section_bbox(selector: str, section_name: Optional[str] = None) -> Optional[dict]`
+    - If `section_name` is provided, try `find_section_by_text()` first
+    - If text-based match succeeds (returns bbox), return that bbox
+    - Otherwise, fall back to existing CSS selector logic
+    - Add logging to indicate which method was used (fuzzy match vs CSS selector)
+    - _Bug_Condition: isBugCondition(input) where CSS selectors match wrong elements_
+    - _Expected_Behavior: expectedBehavior(result) - accurate bbox via text matching with CSS fallback_
+    - _Preservation: Existing CSS selector logic remains as fallback_
+    - _Requirements: 2.4, 2.5, 3.2_
+
+  - [x] 3.4 Update `SectionCapturePlan` model in `md_section_reader.py`
+    - Add `section_text` field to `SectionCapturePlan` model
+    - Extract clean section name from MD heading (e.g., "1.4.1 検索条件エリア" → "検索条件エリア")
+    - Store in `section_text` field for use in text-based matching
+    - Keep existing `scroll_selector` field for fallback
+    - _Bug_Condition: isBugCondition(input) where section names are not passed to bbox detection_
+    - _Expected_Behavior: expectedBehavior(result) - section text available for fuzzy matching_
+    - _Preservation: Existing SectionCapturePlan fields remain unchanged_
+    - _Requirements: 2.1_
+
+  - [x] 3.5 Update `_collect_section_bboxes()` in `orchestrator.py`
+    - Modify bbox collection to pass section name to browser driver
+    - Call `browser_driver.find_section_bbox(plan.scroll_selector, section_name=plan.section_text)`
+    - Browser driver will try text matching first, then fall back to CSS selector
+    - Log which method was used for each section (fuzzy match vs CSS selector)
+    - _Bug_Condition: isBugCondition(input) where bbox detection uses only CSS selectors_
+    - _Expected_Behavior: expectedBehavior(result) - accurate bbox via text matching_
+    - _Preservation: Existing orchestrator flow remains unchanged_
+    - _Requirements: 2.4, 2.5, 2.6, 2.7_
+
+  - [x] 3.6 Verify bug condition exploration test now passes
+    - **Property 1: Expected Behavior** - Accurate BBox via Text Matching
+    - **IMPORTANT**: Re-run the SAME test from task 1 - do NOT write a new test
+    - The test from task 1 encodes the expected behavior
+    - When this test passes, it confirms the expected behavior is satisfied
+    - Run bug condition exploration test from step 1
+    - **EXPECTED OUTCOME**: Test PASSES (confirms bug is fixed)
+    - Verify that:
+      - Bbox coordinates now point to correct elements (matched via text content)
+      - Image dimensions are real (not fake placeholder values)
+      - Captured image file sizes are > 1000 bytes
+      - Fuzzy matching logs show successful matches with confidence ≥ threshold
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.6, 2.7_
+
+  - [x] 3.7 Verify preservation tests still pass
+    - **Property 2: Preservation** - Fallback and Existing Behavior Unchanged
+    - **IMPORTANT**: Re-run the SAME tests from task 2 - do NOT write new tests
+    - Run preservation property tests from step 2
+    - **EXPECTED OUTCOME**: Tests PASS (confirms no regressions)
+    - Verify that:
+      - S0 overview capture still uses full-page screenshot
+      - CSS selector fallback works when fuzzy match confidence < threshold
+      - Largest area selection still works for multiple CSS matches
+      - Retry logic still executes MAX_RETRIES times
+      - Annotation logic remains unchanged
+      - Setup flow execution remains unchanged
+      - Section capture order remains S1..SN before S0
+    - Confirm all tests still pass after fix (no regressions)
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
+
+- [x] 4. Checkpoint - Ensure all tests pass
+  - Run full test suite to verify all tests pass
+  - Review logs to confirm fuzzy matching is being used for appropriate sections
+  - Review logs to confirm CSS fallback is being used when fuzzy matching fails
+  - Verify no regressions in existing functionality
+  - Ask the user if questions arise
